@@ -39,6 +39,16 @@ jobs:
           cp pages/index.html site/index.html
           python - <<'PY'
           from pathlib import Path
+          from textwrap import indent
+
+          # The Godot 4.7 shell can reload before the isolation worker activates.
+          game = Path("site/play/index.html")
+          html = game.read_text(encoding="utf-8")
+          if "Service worker already exists." in html:
+              start = html.index("\t\t\tlet serviceWorkerRegistrationPromise;")
+              end = html.index("\n\t\t} else {", start)
+              startup = Path("pages/worker-startup.js").read_text(encoding="utf-8").strip()
+              game.write_text(html[:start] + indent(startup, "\t\t\t") + html[end:], encoding="utf-8")
 
           snippet = Path("pages/clarity.html").read_text(encoding="utf-8").strip()
           for page in (Path("site/play/index.html"), Path("site/PinballJourneyV0.63.html")):
