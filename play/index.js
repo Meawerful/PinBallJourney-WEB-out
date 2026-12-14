@@ -148,7 +148,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 async function fetchGameFile(file) {
 	// Godot registers the worker after startup. Prime its versioned cache on
 	// the first visit without waiting for disk or downloading either file twice.
-	const cacheName = "PinBallJourney-sw-cache-1797222364|7217825";
+	const cacheName = "PinBallJourney-sw-cache-1797261357|6036145";
 	function remember(url, response) {
 		if (!cacheName || !response.ok || !response.body) return;
 		try {
@@ -996,3 +996,198 @@ const Engine = (function () {
 if (typeof window !== 'undefined') {
 	window['Engine'] = Engine;
 }
+
+// The static site has no room server. Exchange complete, single-use descriptions
+// between friends. Only the browser data channel carries the match.
+window.CloudDuelRoom = {
+	open(version) {
+		let pc, channel, timer, room;
+		const packets = [];
+		const dialog = document.createElement("dialog");
+		const session = {
+			host: false, connected: false, closed: false, error: "",
+			buffered: () => channel.bufferedAmount,
+			read: () => packets.shift() || "",
+			send(data) {
+				if (channel?.readyState !== "open") return false;
+				try { channel.send(data); return true; }
+				catch { session.close("连接中断，请重新创建房间"); return false; }
+			},
+			close(error = "") {
+				if (session.closed) return;
+				session.closed = true;
+				session.error = error;
+				clearTimeout(timer);
+				channel?.close();
+				pc?.close();
+				dismiss();
+			},
+		};
+		function dismiss() {
+			if (!dialog.isConnected) return;
+			dialog.close();
+			dialog.remove();
+			document.querySelector("canvas")?.focus();
+		}
+		if (!window.RTCPeerConnection || !dialog.showModal) {
+			session.close("当前浏览器不支持直连，请使用新版浏览器");
+			return session;
+		}
+		dialog.id = "duel-room";
+		dialog.setAttribute("aria-labelledby", "duel-title");
+		dialog.setAttribute("data-clarity-mask", "true");
+		dialog.innerHTML = `
+			<style>
+			#duel-room { box-sizing:border-box; width:min(580px,92vw); max-height:94dvh; padding:clamp(12px,4vh,28px) 5vw;
+				padding-inline:min(5vw,32px); border:2px solid #704e36; color:#513b2d; background:#fff8e4;
+				border-radius:16px; box-shadow:0 6px 0 #ba8e58; text-align:center; font:16px/1.5 system-ui,sans-serif; }
+			#duel-room::backdrop { background:#312622aa; }
+			#duel-room h2 { margin:0; font-size:clamp(20px,5vh,28px); }
+			#duel-room p { margin:8px 0; }
+			#duel-room button, #duel-room input { color:inherit; background:#efdab2; font:inherit; border:1px solid #9d7855;
+				padding:8px 14px; border-radius:9px; margin:4px; min-height:42px; box-sizing:border-box; touch-action:manipulation; }
+			#duel-room button { cursor:pointer; font-weight:600; }
+			#duel-room button:active { transform:translateY(1px); }
+			#duel-room button:disabled { opacity:.55; cursor:wait; }
+			#duel-room .main { background:#196a71; color:white; border-color:#16585c; }
+			#duel-room input { width:60%; background:#fffdf6; user-select:text; touch-action:auto; }
+			#duel-room .notice { color:#993724; font-size:15px; }
+			#duel-room small { color:#795e47; display:block; margin-top:6px; }
+			</style>
+			<h2 id="duel-title">在线双人</h2>
+			<p class="step"></p>
+			<div class="outgoing" hidden>
+				<input readonly aria-label="发给对手的配对码"><button class="copy">复制</button>
+			</div>
+			<div class="incoming" hidden>
+				<input type="text" maxlength="16384" autocomplete="off" autocapitalize="off" spellcheck="false">
+				<button class="submit main"></button>
+			</div>
+			<p role="status" class="notice"></p>
+			<div><button class="create main">创建房间</button><button class="join">加入房间</button><button class="leave">返回</button></div>
+			<small>仅与信任的朋友分享配对码。直连会向对方显示网络地址。</small>`;
+		const find = selector => dialog.querySelector(selector);
+		const step = find(".step"), notice = find(".notice");
+		const input = find(".incoming input"), output = find(".outgoing input");
+		const submit = find(".submit");
+		function attach(dc) {
+			if (channel || dc.label !== version) { dc.close(); return; }
+			channel = dc;
+			dc.onopen = () => {
+				clearTimeout(timer);
+				session.connected = true;
+				dismiss();
+			};
+			dc.onclose = () => session.close("对手已离开");
+			dc.onerror = () => session.close("连接中断");
+			dc.onmessage = ({data}) => {
+				if (typeof data !== "string" || !data || data.length > (session.host ? 1024 : 65536) || packets.length >= 64) {
+					session.close("联机数据异常");
+					return;
+				}
+				packets.push(data);
+			};
+		}
+		function connection() {
+			pc = new RTCPeerConnection({iceServers:[{urls:"stun:stun.cloudflare.com:3478"}]});
+			pc.onconnectionstatechange = () => {
+				if (pc.connectionState === "failed") session.close("无法直连，请换用同一 Wi-Fi 重试");
+			};
+			pc.ondatachannel = event => attach(event.channel);
+		}
+		async function local(description) {
+			await pc.setLocalDescription(description);
+			// Include candidates in the same code even when STUN is unreachable.
+			if (pc.iceGatheringState !== "complete") {
+				await new Promise(resolve => {
+					const timeout = setTimeout(resolve, 4500);
+					pc.onicegatheringstatechange = () => {
+						if (pc.iceGatheringState === "complete") { clearTimeout(timeout); resolve(); }
+					};
+				});
+			}
+			if (session.closed) return;
+			const {type, sdp} = pc.localDescription;
+			if (!sdp.includes("a=candidate:")) throw new Error("No candidates");
+			output.value = "PJ1." + btoa(JSON.stringify([version, room, type, sdp]));
+			find(".outgoing").hidden = false;
+			find(".copy").textContent = session.host ? "复制邀请" : "复制回执";
+		}
+		function showInput(placeholder, action) {
+			find(".incoming").hidden = false;
+			input.placeholder = placeholder;
+			input.setAttribute("aria-label", placeholder);
+			submit.textContent = action;
+		}
+		function selectRole(host) {
+			session.host = host;
+			find(".create").hidden = find(".join").hidden = true;
+			notice.textContent = "";
+		}
+		find(".create").onclick = async () => {
+			selectRole(true);
+			step.textContent = "正在生成邀请…";
+			try {
+				room = crypto.getRandomValues(new Uint32Array(4)).join("-");
+				connection();
+				attach(pc.createDataChannel(version));
+				await local(await pc.createOffer());
+				step.textContent = "把邀请发给对手，再粘贴对方的回执。";
+				showInput("粘贴回执", "开始连接");
+			} catch { session.close("无法创建房间，请检查网络后重试"); }
+		};
+		find(".join").onclick = () => {
+			selectRole(false);
+			step.textContent = "粘贴房主发来的邀请。";
+			showInput("粘贴邀请", "生成回执");
+		};
+		submit.onclick = async () => {
+			let id, sdp;
+			const expected = session.host ? "answer" : "offer";
+			try {
+				const code = input.value.replace(/\s/g, "");
+				if (!code.startsWith("PJ1.")) throw new Error();
+				const data = JSON.parse(atob(code.slice(4)));
+				if (!Array.isArray(data) || data.length !== 4 || data[0] !== version || data[2] !== expected) throw new Error();
+				id = data[1]; sdp = data[3];
+				if (typeof id !== "string" || !/^\d+(-\d+){3}$/.test(id) || (session.host && id !== room)) throw new Error();
+				if (typeof sdp !== "string" || !sdp.startsWith("v=0") || !sdp.includes("m=application ") || /^m=(?!application )/m.test(sdp)) throw new Error();
+			} catch {
+				notice.textContent = session.host ? "请粘贴本房间的完整回执" : "请粘贴完整邀请";
+				return;
+			}
+			input.blur();
+			find(".incoming").hidden = true;
+			notice.textContent = "";
+			try {
+				if (!session.host) { room = id; connection(); }
+				step.textContent = session.host ? "正在连接对手…" : "正在生成回执…";
+				await pc.setRemoteDescription({type:expected, sdp});
+				if (session.host) {
+					find(".outgoing").hidden = true;
+					if (!session.connected) timer = setTimeout(() => session.close("无法直连，请换用同一 Wi-Fi 重试"), 25000);
+				} else {
+					await local(await pc.createAnswer());
+					step.textContent = "把回执发回房主，保持此页打开，等待连接。";
+				}
+			} catch { session.close("配对失败，请重新创建房间"); }
+		};
+		find(".copy").onclick = async () => {
+			try {
+				await navigator.clipboard.writeText(output.value);
+				notice.textContent = session.host ? "已复制邀请" : "已复制回执";
+			} catch {
+				output.focus();
+				output.select();
+				notice.textContent = "长按选中的配对码即可复制";
+			}
+		};
+		input.onkeydown = event => { if (event.key === "Enter") submit.click(); };
+		find(".leave").onclick = () => session.close();
+		dialog.oncancel = () => session.close();
+		step.textContent = "一人创建房间，另一人用邀请加入。";
+		document.body.appendChild(dialog);
+		dialog.showModal();
+		return session;
+	},
+};
