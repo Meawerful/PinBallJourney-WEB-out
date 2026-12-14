@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797164897|6552544';
+const CACHE_VERSION = '1797222364|7217825';
 /** @type {string} */
 const CACHE_PREFIX = 'PinBallJourney-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
