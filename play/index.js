@@ -148,7 +148,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 async function fetchGameFile(file) {
 	// Godot registers the worker after startup. Prime its versioned cache on
 	// the first visit without waiting for disk or downloading either file twice.
-	const cacheName = "PinBallJourney-sw-cache-1797261357|6036145";
+	const cacheName = "PinBallJourney-sw-cache-1797304263|7997507";
 	function remember(url, response) {
 		if (!cacheName || !response.ok || !response.body) return;
 		try {
@@ -1038,34 +1038,61 @@ window.CloudDuelRoom = {
 		dialog.setAttribute("data-clarity-mask", "true");
 		dialog.innerHTML = `
 			<style>
-			#duel-room { box-sizing:border-box; width:min(580px,92vw); max-height:94dvh; padding:clamp(12px,4vh,28px) 5vw;
-				padding-inline:min(5vw,32px); border:2px solid #704e36; color:#513b2d; background:#fff8e4;
-				border-radius:16px; box-shadow:0 6px 0 #ba8e58; text-align:center; font:16px/1.5 system-ui,sans-serif; }
-			#duel-room::backdrop { background:#312622aa; }
-			#duel-room h2 { margin:0; font-size:clamp(20px,5vh,28px); }
-			#duel-room p { margin:8px 0; }
-			#duel-room button, #duel-room input { color:inherit; background:#efdab2; font:inherit; border:1px solid #9d7855;
-				padding:8px 14px; border-radius:9px; margin:4px; min-height:42px; box-sizing:border-box; touch-action:manipulation; }
-			#duel-room button { cursor:pointer; font-weight:600; }
-			#duel-room button:active { transform:translateY(1px); }
-			#duel-room button:disabled { opacity:.55; cursor:wait; }
-			#duel-room .main { background:#196a71; color:white; border-color:#16585c; }
-			#duel-room input { width:60%; background:#fffdf6; user-select:text; touch-action:auto; }
+			#duel-room {
+				--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.64 .89' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.16' filter='url(%23n)' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+				--paper:polygon(0 3%,3% 0,28% 1%,38% 0,64% 1%,91% 0,99% 1%,100% 5%,99.6% 62%,100% 98%,96% 100%,76% 99%,53% 100%,27% 99%,2% 100%,0 96%,.5% 45%);
+				box-sizing:border-box; width:min(580px,92vw); max-height:94vh; max-height:94dvh; padding:10px;
+				border:0; background:transparent; color:#65452d; text-align:center; font:16px/1.5 system-ui,sans-serif;
+				filter:drop-shadow(0 4px 4px #38251766); overflow:auto;
+			}
+			#duel-room::backdrop { background:#38251777; }
+			#duel-room::before, #duel-room .sheet, #duel-room button::before { background-image:var(--grain); clip-path:var(--paper); }
+			#duel-room::before, #duel-room button::before { content:""; position:absolute; inset:0; z-index:-1; background-color:#dfd2bd; }
+			#duel-room .sheet { position:relative; background-color:#fff3de; padding:clamp(14px,4vh,30px) min(5vw,36px); }
+			#duel-room h2 { margin:0; font-size:clamp(22px,5vh,30px); line-height:42px; }
+			#duel-room p { margin:clamp(6px,2vh,15px) 0; }
+			#duel-room button, #duel-room input { min-height:46px; padding:8px 16px; box-sizing:border-box; color:inherit; font:inherit; }
+			#duel-room button { position:relative; background:none; border:0; cursor:pointer; touch-action:manipulation;
+				font-weight:650; filter:drop-shadow(0 2px 1px #65452d66); }
+			#duel-room button::before { background-color:#f4e5cb;
+				clip-path:polygon(0 38%,5% 3%,20% 6%,26% 0,32% 4%,69% 2%,75% 7%,82% 2%,95% 4%,100% 60%,96% 96%,77% 94%,67% 100%,44% 95%,34% 98%,27% 92%,6% 97%); }
+			#duel-room .main::before { background-color:#ffb16d; }
+			#duel-room button:hover { color:#923f27; }
+			#duel-room button:active { transform:translateY(2px); }
+			#duel-room input:focus-visible { outline:2px solid #a66f24; outline-offset:2px; }
+			#duel-room button:focus-visible { outline:2px solid transparent;
+				filter:drop-shadow(0 2px 0 #896022) drop-shadow(0 -2px 0 #896022); }
+			#duel-room .leave { position:absolute; left:4%; top:clamp(12px,4vh,28px); min-width:76px; }
+			#duel-room .roles, #duel-room .pair:not([hidden]) { display:flex; justify-content:center; gap:12px; }
+			#duel-room .roles button { width:44%; font-size:18px; min-height:54px; }
+			#duel-room .pair:not([hidden]) + .pair:not([hidden]) { margin-top:8px; }
+			#duel-room .pair button { width:112px; }
+			#duel-room input { flex:1; min-width:0; border:1px solid #bba68a; border-radius:4px; background:#fffaf0;
+				user-select:text; -webkit-user-select:text; touch-action:auto; }
 			#duel-room .notice { color:#993724; font-size:15px; }
-			#duel-room small { color:#795e47; display:block; margin-top:6px; }
+			#duel-room .notice:empty { margin:0; }
+			#duel-room small { color:#796348; display:block; margin-top:clamp(12px,3vh,24px); padding-top:10px; border-top:1px dashed #bba68a; }
+			@media (max-height:360px) {
+				#duel-room .sheet { padding-block:10px; }
+				#duel-room .leave { top:8px; }
+				#duel-room small { margin-top:6px; padding-top:6px; }
+			}
 			</style>
+			<div class="sheet">
 			<h2 id="duel-title">在线双人</h2>
-			<p class="step"></p>
-			<div class="outgoing" hidden>
+			<p class="step" aria-live="polite"></p>
+			<div class="outgoing pair" hidden>
 				<input readonly aria-label="发给对手的配对码"><button class="copy">复制</button>
 			</div>
-			<div class="incoming" hidden>
+			<div class="incoming pair" hidden>
 				<input type="text" maxlength="16384" autocomplete="off" autocapitalize="off" spellcheck="false">
 				<button class="submit main"></button>
 			</div>
 			<p role="status" class="notice"></p>
-			<div><button class="create main">创建房间</button><button class="join">加入房间</button><button class="leave">返回</button></div>
-			<small>仅与信任的朋友分享配对码。直连会向对方显示网络地址。</small>`;
+			<div class="roles"><button class="create main">创建房间</button><button class="join">加入房间</button></div>
+			<button class="leave">‹ 返回</button>
+			<small>仅与信任的朋友分享配对码。直连会向对方显示网络地址。</small>
+			</div>`;
 		const find = selector => dialog.querySelector(selector);
 		const step = find(".step"), notice = find(".notice");
 		const input = find(".incoming input"), output = find(".outgoing input");
