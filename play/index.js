@@ -148,7 +148,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 async function fetchGameFile(file) {
 	// Godot registers the worker after startup. Prime its versioned cache on
 	// the first visit without waiting for disk or downloading either file twice.
-	const cacheName = "PinBallJourney-sw-cache-1797346008|7161970";
+	const cacheName = "PinBallJourney-sw-cache-1797433277|6870245";
 	function remember(url, response) {
 		if (!cacheName || !response.ok || !response.body) return;
 		try {
