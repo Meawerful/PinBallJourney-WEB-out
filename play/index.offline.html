@@ -1,41 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta http-equiv="X-UA-Compatible" content="IE=edge">
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>You are offline</title>
-		<style>
-html {
-	background-color: #000000;
-	color: #ffffff;
-}
-
-body {
-	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-	margin: 2rem;
-}
-
-p {
-	margin-block: 1rem;
-}
-
-button {
-	display: block;
-	padding: 1rem 2rem;
-	margin: 3rem auto 0;
-}
-		</style>
-	</head>
-	<body>
-		<h1>You are offline</h1>
-		<p>This application requires an Internet connection to run for the first time.</p>
-		<p>Press the button below to try reloading:</p>
-		<button type="button">Reload</button>
-		<script>
-document.querySelector('button').addEventListener('click', () => {
-	window.location.reload();
-});
-		</script>
-	</body>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>弹珠异旅</title>
+	<style>
+		body { display: grid; place-items: center; margin: 0; min-height: 100vh; text-align: center;
+			background: linear-gradient(#85bcd1, #b9d9df 56%, #f2e9cf); color: #513325;
+			font: 600 16px/1.6 "PingFang SC", "Microsoft YaHei", sans-serif; }
+		button { border: 2px solid #fff2d8; background: #ffb36b; box-shadow: 0 4px #aa7042;
+			border-radius: 8px; padding: .55em 1.6em; font: inherit; color: inherit; cursor: pointer; }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>弹珠异旅</h1>
+		<p>本机还缺少游戏资源，请联网后重试。</p>
+		<button onclick="location.reload()">重新加载</button>
+	</main>
+</body>
 </html>

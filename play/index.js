@@ -130,7 +130,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 		const reader = response.body.getReader();
 		return new Response(new ReadableStream({
 			start: function (controller) {
-				onloadprogress(reader, controller).then(function () {
+				return onloadprogress(reader, controller).then(function () {
 					controller.close();
 				});
 			},
@@ -148,11 +148,14 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 async function fetchGameFile(file) {
 	// Godot registers the worker after startup. Prime its versioned cache on
 	// the first visit without waiting for disk or downloading either file twice.
-	const cacheName = "PinBallJourney-sw-cache-1797433277|6870245";
-	function remember(url, response) {
+	const cacheName = "PinBallJourney-sw-cache-1798142824|7688674";
+	async function remember(url, response) {
 		if (!cacheName || !response.ok || !response.body) return;
 		try {
-			if (!navigator.serviceWorker || navigator.serviceWorker.controller || !window.caches) return;
+			if (!navigator.serviceWorker || !window.caches) return;
+			// During an upgrade the old worker doesn't know this version's URLs.
+			// Keep its successor warm too, without copying cached hits again.
+			if (navigator.serviceWorker.controller && await caches.match(url, { cacheName })) return;
 			const copy = response.clone();
 			caches.open(cacheName).then(cache => cache.put(url, copy)).catch(() => {});
 		} catch {
@@ -163,7 +166,7 @@ async function fetchGameFile(file) {
 		try {
 			const response = await fetch(file + '.bin', { integrity: 'sha256-e0wwIisueZYOVwYPKgKErnVMcn7zM2+PuV/sDoe8BUU=' });
 			if (response.ok) {
-				remember(file + '.bin', response);
+				await remember(file + '.bin', response);
 				return new Response(response.body.pipeThrough(new DecompressionStream('gzip')), {
 					headers: { 'Content-Type': 'application/wasm' },
 				});
@@ -172,8 +175,9 @@ async function fetchGameFile(file) {
 			// Fall through to the original URL and Godot's normal retry handling.
 		}
 	}
-	const response = await fetch(file);
-	if (file.endsWith('.pck') || file.endsWith('.wasm')) remember(file, response);
+	const url = file.endsWith('.pck') ? file + "?v=87d7fb5f34b1d039" : file;
+	const response = await fetch(url);
+	if (file.endsWith('.pck') || file.endsWith('.wasm')) await remember(url, response);
 	return response;
 }
 
