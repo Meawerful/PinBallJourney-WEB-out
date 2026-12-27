@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798146297|5878536';
+const CACHE_VERSION = '1798385141|6401989';
 /** @type {string} */
 const CACHE_PREFIX = 'PinBallJourney-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -14,10 +14,10 @@ const OFFLINE_URL = 'index.offline.html';
 const ENSURE_CROSSORIGIN_ISOLATION_HEADERS = false;
 // Files that will be cached on load.
 /** @type {string[]} */
-const CACHED_FILES = ["index.html","index.js?v=4703a65c768c6a73","index.offline.html","index.png","index.traveler.png","index.cloud_a.png","index.cloud_b.png","index.144x144.png","index.apple-touch-icon.png","index.audio.worklet.js","index.audio.position.worklet.js"];
+const CACHED_FILES = ["index.html","index.js?v=765299f54be7bffd","index.offline.html","index.png","index.traveler.png","index.cloud_a.png","index.cloud_b.png","index.144x144.png","index.apple-touch-icon.png","index.audio.worklet.js","index.audio.position.worklet.js"];
 // Files that we might not want the user to preload, and will only be cached on first load.
 /** @type {string[]} */
-const CACHEABLE_FILES = [typeof DecompressionStream === 'function' ? "index.wasm.bin" : "index.wasm","index.pck?v=4703a65c768c6a73"];
+const CACHEABLE_FILES = [typeof DecompressionStream === 'function' ? "index.wasm.bin" : "index.wasm","index.pck?v=765299f54be7bffd"];
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
